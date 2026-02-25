@@ -1,6 +1,7 @@
 {
     "gatewayNotRunning": "网关未运行",
     "gatewayRequired": "OpenClaw 网关需要运行才能使用聊天。它将自动启动，或者您可以从设置中启动。",
+    "surfaceLabel": "会话",
     "welcome": {
         "title": "ClawX 聊天",
         "subtitle": "您的 AI 助手已就绪。在下方开始对话。",
@@ -8,6 +9,18 @@
         "askQuestionsDesc": "获取任何话题的答案",
         "creativeTasks": "创意任务",
         "creativeTasksDesc": "写作、头脑风暴、创意"
+    },
+    "input": {
+        "writeMemory": "发送时写入记忆",
+        "modeAppend": "追加",
+        "modeOverwrite": "覆盖",
+        "attachFiles": "添加文件",
+        "placeholderDisconnected": "网关未连接...",
+        "placeholderConnected": "输入消息（Enter 发送，Shift+Enter 换行）",
+        "send": "发送",
+        "stop": "停止",
+        "dropHint": "松开以上传文件",
+        "attachmentError": "失败"
     },
     "noLogs": "（暂无日志）",
     "toolbar": {

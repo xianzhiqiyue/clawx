@@ -1,6 +1,7 @@
 {
     "gatewayNotRunning": "ゲートウェイが停止中",
     "gatewayRequired": "チャットを使用するには OpenClaw ゲートウェイが実行されている必要があります。自動的に起動するか、設定から起動できます。",
+    "surfaceLabel": "会話",
     "welcome": {
         "title": "ClawX チャット",
         "subtitle": "AI アシスタントの準備ができました。下の入力欄から会話を始めましょう。",
@@ -8,6 +9,18 @@
         "askQuestionsDesc": "あらゆるトピックについて回答を得る",
         "creativeTasks": "クリエイティブタスク",
         "creativeTasksDesc": "ライティング、ブレスト、アイデア"
+    },
+    "input": {
+        "writeMemory": "送信時にメモリへ書き込む",
+        "modeAppend": "追記",
+        "modeOverwrite": "上書き",
+        "attachFiles": "ファイルを添付",
+        "placeholderDisconnected": "ゲートウェイ未接続...",
+        "placeholderConnected": "メッセージ（Enter送信、Shift+Enter改行）",
+        "send": "送信",
+        "stop": "停止",
+        "dropHint": "ドロップしてアップロード",
+        "attachmentError": "失敗"
     },
     "noLogs": "（ログはまだありません）",
     "toolbar": {

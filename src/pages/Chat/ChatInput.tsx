@@ -7,9 +7,16 @@
  * are sent with the message (no base64 over WebSocket).
  */
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { Send, Square, X, Paperclip, FileText, Film, Music, FileArchive, File, Loader2 } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { useAutoAnimate } from '@formkit/auto-animate/react';
+import { Send, Square, X, Paperclip, FileText, Film, Music, FileArchive, File, Loader2, BrainCircuit, FolderPen } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
+import { buildDailyMemoryPath } from '@/lib/memory';
+import { cn } from '@/lib/utils';
 
 // ── Types ────────────────────────────────────────────────────────
 
@@ -25,7 +32,17 @@ export interface FileAttachment {
 }
 
 interface ChatInputProps {
-  onSend: (text: string, attachments?: FileAttachment[]) => void;
+  onSend: (
+    text: string,
+    attachments?: FileAttachment[],
+    options?: {
+      memoryWrite?: {
+        enabled: boolean;
+        path: string;
+        mode: 'overwrite' | 'append';
+      };
+    },
+  ) => void;
   onStop?: () => void;
   disabled?: boolean;
   sending?: boolean;
@@ -76,10 +93,21 @@ function readFileAsBase64(file: globalThis.File): Promise<string> {
 // ── Component ────────────────────────────────────────────────────
 
 export function ChatInput({ onSend, onStop, disabled = false, sending = false }: ChatInputProps) {
+  const { t } = useTranslation('chat');
   const [input, setInput] = useState('');
   const [attachments, setAttachments] = useState<FileAttachment[]>([]);
+  const [writeMemoryOnSend, setWriteMemoryOnSend] = useState(false);
+  const [memoryPath, setMemoryPath] = useState(buildDailyMemoryPath());
+  const [memoryMode, setMemoryMode] = useState<'overwrite' | 'append'>('append');
+  const [dragOver, setDragOver] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const isComposingRef = useRef(false);
+  const [attachmentsRef] = useAutoAnimate<HTMLDivElement>({
+    duration: 220,
+    easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+  });
+
+  const memoryPathPlaceholder = buildDailyMemoryPath();
 
   // Auto-resize textarea
   useEffect(() => {
@@ -241,8 +269,19 @@ export function ChatInput({ onSend, onStop, disabled = false, sending = false }:
     if (textareaRef.current) {
       textareaRef.current.style.height = 'auto';
     }
-    onSend(textToSend, attachmentsToSend);
-  }, [input, attachments, canSend, onSend]);
+
+    const sendOptions = writeMemoryOnSend
+      ? {
+          memoryWrite: {
+            enabled: true,
+            path: memoryPath.trim() || buildDailyMemoryPath(),
+            mode: memoryMode,
+          },
+        }
+      : undefined;
+
+    onSend(textToSend, attachmentsToSend, sendOptions);
+  }, [attachments, canSend, input, memoryMode, memoryPath, onSend, writeMemoryOnSend]);
 
   const handleStop = useCallback(() => {
     if (!canStop) return;
@@ -285,7 +324,6 @@ export function ChatInput({ onSend, onStop, disabled = false, sending = false }:
   );
 
   // Handle drag & drop
-  const [dragOver, setDragOver] = useState(false);
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -313,42 +351,110 @@ export function ChatInput({ onSend, onStop, disabled = false, sending = false }:
 
   return (
     <div
-      className="bg-background p-4"
+      className="relative border-t border-border/70 bg-background/72 px-4 pb-4 pt-3 backdrop-blur-xl"
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
     >
-      <div className="max-w-4xl mx-auto">
+      {dragOver && (
+        <div className="pointer-events-none absolute inset-2 z-20 flex items-center justify-center rounded-2xl border border-primary/50 bg-primary/10 text-sm font-medium text-primary">
+          {t('input.dropHint')}
+        </div>
+      )}
+
+      <div className="mx-auto max-w-4xl space-y-3">
         {/* Attachment Previews */}
-        {attachments.length > 0 && (
-          <div className="flex gap-2 mb-2 flex-wrap">
-            {attachments.map((att) => (
-              <AttachmentPreview
-                key={att.id}
-                attachment={att}
-                onRemove={() => removeAttachment(att.id)}
-              />
-            ))}
+        <div ref={attachmentsRef} className="flex flex-wrap gap-2">
+          {attachments.map((att) => (
+            <AttachmentPreview
+              key={att.id}
+              attachment={att}
+              onRemove={() => removeAttachment(att.id)}
+              errorLabel={t('input.attachmentError')}
+            />
+          ))}
+        </div>
+
+        <div className="overflow-hidden rounded-xl border border-border/70 bg-card/60">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 px-3 py-2 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
+              <BrainCircuit className="h-3.5 w-3.5" />
+              <span>{t('input.writeMemory')}</span>
+            </div>
+            <Switch
+              checked={writeMemoryOnSend}
+              onCheckedChange={setWriteMemoryOnSend}
+              disabled={disabled || sending}
+              className="mr-3"
+            />
           </div>
-        )}
+          <AnimatePresence initial={false}>
+            {writeMemoryOnSend && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.2, ease: 'easeOut' }}
+                className="overflow-hidden border-t border-border/70"
+              >
+                <div className="space-y-2 px-3 py-3">
+                  <div className="relative">
+                    <FolderPen className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      value={memoryPath}
+                      onChange={(e) => setMemoryPath(e.target.value)}
+                      placeholder={memoryPathPlaceholder}
+                      disabled={disabled || sending}
+                      className="border-border/70 bg-background/70 pl-9"
+                    />
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      variant={memoryMode === 'append' ? 'default' : 'outline'}
+                      size="sm"
+                      onClick={() => setMemoryMode('append')}
+                      disabled={disabled || sending}
+                      className={cn(memoryMode !== 'append' && 'border-border/70 bg-background/65')}
+                    >
+                      {t('input.modeAppend')}
+                    </Button>
+                    <Button
+                      variant={memoryMode === 'overwrite' ? 'default' : 'outline'}
+                      size="sm"
+                      onClick={() => setMemoryMode('overwrite')}
+                      disabled={disabled || sending}
+                      className={cn(memoryMode !== 'overwrite' && 'border-border/70 bg-background/65')}
+                    >
+                      {t('input.modeOverwrite')}
+                    </Button>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
 
         {/* Input Row */}
-        <div className={`flex items-end gap-2 ${dragOver ? 'ring-2 ring-primary rounded-lg' : ''}`}>
-
+        <div
+          className={cn(
+            'relative flex items-end gap-2 rounded-2xl border border-border/70 bg-card/70 p-2 shadow-[0_16px_35px_hsl(var(--foreground)/0.08)] backdrop-blur',
+            dragOver && 'border-primary/60 bg-primary/5 ring-2 ring-primary/30',
+          )}
+        >
           {/* Attach Button */}
           <Button
             variant="ghost"
             size="icon"
-            className="shrink-0 h-[44px] w-[44px]"
+            className="h-[44px] w-[44px] shrink-0 rounded-xl border border-transparent text-muted-foreground hover:border-border/70 hover:bg-accent/50 hover:text-foreground"
             onClick={pickFiles}
             disabled={disabled || sending}
-            title="Attach files"
+            title={t('input.attachFiles')}
           >
             <Paperclip className="h-4 w-4" />
           </Button>
 
           {/* Textarea */}
-          <div className="flex-1 relative">
+          <div className="relative min-w-0 flex-1">
             <Textarea
               ref={textareaRef}
               value={input}
@@ -361,9 +467,9 @@ export function ChatInput({ onSend, onStop, disabled = false, sending = false }:
                 isComposingRef.current = false;
               }}
               onPaste={handlePaste}
-              placeholder={disabled ? 'Gateway not connected...' : 'Message (Enter to send, Shift+Enter for new line)'}
+              placeholder={disabled ? t('input.placeholderDisconnected') : t('input.placeholderConnected')}
               disabled={disabled}
-              className="min-h-[44px] max-h-[200px] resize-none pr-4"
+              className="min-h-[44px] max-h-[200px] resize-none border-border/65 bg-background/74 pr-4"
               rows={1}
             />
           </div>
@@ -373,9 +479,9 @@ export function ChatInput({ onSend, onStop, disabled = false, sending = false }:
             onClick={sending ? handleStop : handleSend}
             disabled={sending ? !canStop : !canSend}
             size="icon"
-            className="shrink-0 h-[44px] w-[44px]"
+            className="h-[44px] w-[44px] shrink-0 rounded-xl"
             variant={sending ? 'destructive' : 'default'}
-            title={sending ? 'Stop' : 'Send'}
+            title={sending ? t('input.stop') : t('input.send')}
           >
             {sending ? (
               <Square className="h-4 w-4" />
@@ -394,29 +500,38 @@ export function ChatInput({ onSend, onStop, disabled = false, sending = false }:
 function AttachmentPreview({
   attachment,
   onRemove,
+  errorLabel,
 }: {
   attachment: FileAttachment;
   onRemove: () => void;
+  errorLabel: string;
 }) {
   const isImage = attachment.mimeType.startsWith('image/') && attachment.preview;
 
   return (
-    <div className="relative group rounded-lg overflow-hidden border border-border">
+    <motion.div
+      layout
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -4 }}
+      transition={{ duration: 0.16, ease: 'easeOut' }}
+      className="group relative overflow-hidden rounded-xl border border-border/70 bg-card/85"
+    >
       {isImage ? (
         // Image thumbnail
-        <div className="w-16 h-16">
+        <div className="h-16 w-16">
           <img
             src={attachment.preview!}
             alt={attachment.fileName}
-            className="w-full h-full object-cover"
+            className="h-full w-full object-cover"
           />
         </div>
       ) : (
         // Generic file card
-        <div className="flex items-center gap-2 px-3 py-2 bg-muted/50 max-w-[200px]">
+        <div className="flex max-w-[240px] items-center gap-2 px-3 py-2.5">
           <FileIcon mimeType={attachment.mimeType} className="h-5 w-5 shrink-0 text-muted-foreground" />
           <div className="min-w-0 overflow-hidden">
-            <p className="text-xs font-medium truncate">{attachment.fileName}</p>
+            <p className="truncate text-xs font-medium">{attachment.fileName}</p>
             <p className="text-[10px] text-muted-foreground">
               {attachment.fileSize > 0 ? formatFileSize(attachment.fileSize) : '...'}
             </p>
@@ -426,25 +541,27 @@ function AttachmentPreview({
 
       {/* Staging overlay */}
       {attachment.status === 'staging' && (
-        <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-          <Loader2 className="h-4 w-4 text-white animate-spin" />
+        <div className="absolute inset-0 flex items-center justify-center bg-black/42">
+          <Loader2 className="h-4 w-4 animate-spin text-white" />
         </div>
       )}
 
       {/* Error overlay */}
       {attachment.status === 'error' && (
-        <div className="absolute inset-0 bg-destructive/20 flex items-center justify-center">
-          <span className="text-[10px] text-destructive font-medium px-1">Error</span>
+        <div className="absolute inset-0 flex items-center justify-center bg-destructive/24">
+          <span className="rounded-full bg-destructive px-2 py-0.5 text-[10px] font-medium text-destructive-foreground">
+            {errorLabel}
+          </span>
         </div>
       )}
 
       {/* Remove button */}
       <button
         onClick={onRemove}
-        className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition-opacity"
+        className="absolute -right-1 -top-1 rounded-full bg-destructive p-0.5 text-destructive-foreground opacity-0 transition-opacity group-hover:opacity-100"
       >
         <X className="h-3 w-3" />
       </button>
-    </div>
+    </motion.div>
   );
 }

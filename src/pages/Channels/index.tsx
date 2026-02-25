@@ -3,6 +3,8 @@
  * Manage messaging channel connections with configuration UI
  */
 import { useState, useEffect, useCallback } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { useAutoAnimate } from '@formkit/auto-animate/react';
 import {
   Plus,
   Radio,
@@ -53,6 +55,18 @@ export function Channels() {
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [selectedChannelType, setSelectedChannelType] = useState<ChannelType | null>(null);
   const [configuredTypes, setConfiguredTypes] = useState<string[]>([]);
+  const [statsRef] = useAutoAnimate<HTMLDivElement>({
+    duration: 220,
+    easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+  });
+  const [configuredRef] = useAutoAnimate<HTMLDivElement>({
+    duration: 220,
+    easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+  });
+  const [availableRef] = useAutoAnimate<HTMLDivElement>({
+    duration: 220,
+    easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+  });
 
   // Fetch channels on mount
   useEffect(() => {
@@ -106,7 +120,12 @@ export function Channels() {
   }
 
   return (
-    <div className="space-y-6">
+    <motion.div
+      initial={{ opacity: 0, y: 14 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.24, ease: 'easeOut' }}
+      className="space-y-6"
+    >
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -128,11 +147,11 @@ export function Channels() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-3 gap-4">
-        <Card>
+      <div ref={statsRef} className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <Card className="border-border/70 bg-card/80 backdrop-blur-sm">
           <CardContent className="pt-6">
             <div className="flex items-center gap-4">
-              <div className="rounded-full bg-primary/10 p-3">
+              <div className="rounded-full bg-primary/12 p-3">
                 <Radio className="h-6 w-6 text-primary" />
               </div>
               <div>
@@ -142,11 +161,11 @@ export function Channels() {
             </div>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="border-border/70 bg-card/80 backdrop-blur-sm">
           <CardContent className="pt-6">
             <div className="flex items-center gap-4">
-              <div className="rounded-full bg-green-100 p-3 dark:bg-green-900">
-                <Power className="h-6 w-6 text-green-600" />
+              <div className="rounded-full bg-emerald-500/15 p-3">
+                <Power className="h-6 w-6 text-emerald-500" />
               </div>
               <div>
                 <p className="text-2xl font-bold">{connectedCount}</p>
@@ -155,10 +174,10 @@ export function Channels() {
             </div>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="border-border/70 bg-card/80 backdrop-blur-sm">
           <CardContent className="pt-6">
             <div className="flex items-center gap-4">
-              <div className="rounded-full bg-slate-100 p-3 dark:bg-slate-800">
+              <div className="rounded-full bg-muted p-3">
                 <PowerOff className="h-6 w-6 text-slate-600" />
               </div>
               <div>
@@ -172,7 +191,7 @@ export function Channels() {
 
       {/* Gateway Warning */}
       {gatewayStatus.state !== 'running' && (
-        <Card className="border-yellow-500 bg-yellow-50 dark:bg-yellow-900/10">
+        <Card className="border-yellow-500/50 bg-yellow-500/5">
           <CardContent className="py-4 flex items-center gap-3">
             <AlertCircle className="h-5 w-5 text-yellow-500" />
             <span className="text-yellow-700 dark:text-yellow-400">
@@ -193,13 +212,13 @@ export function Channels() {
 
       {/* Configured Channels */}
       {channels.length > 0 && (
-        <Card>
+        <Card className="border-border/70 bg-card/80 backdrop-blur-sm">
           <CardHeader>
             <CardTitle>{t('configured')}</CardTitle>
             <CardDescription>{t('configuredDesc')}</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <div ref={configuredRef} className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
               {channels.map((channel) => (
                 <ChannelCard
                   key={channel.id}
@@ -217,7 +236,7 @@ export function Channels() {
       )}
 
       {/* Available Channels */}
-      <Card>
+      <Card className="border-border/70 bg-card/80 backdrop-blur-sm">
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
@@ -229,14 +248,16 @@ export function Channels() {
           </div>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+          <div ref={availableRef} className="grid grid-cols-2 gap-4 md:grid-cols-4">
             {displayedChannelTypes.map((type) => {
               const meta = CHANNEL_META[type];
               const isConfigured = configuredTypes.includes(type);
               return (
-                <button
+                <motion.button
                   key={type}
-                  className={`p-4 rounded-lg border hover:bg-accent transition-colors text-left relative ${isConfigured ? 'border-green-500/50 bg-green-500/5' : ''}`}
+                  whileHover={{ y: -2 }}
+                  transition={{ duration: 0.15 }}
+                  className={`relative rounded-xl border p-4 text-left transition-colors hover:bg-accent/40 ${isConfigured ? 'border-emerald-500/50 bg-emerald-500/5' : 'border-border/70 bg-background/55'}`}
                   onClick={() => {
                     setSelectedChannelType(type);
                     setShowAddDialog(true);
@@ -257,7 +278,7 @@ export function Channels() {
                       {t('pluginBadge')}
                     </Badge>
                   )}
-                </button>
+                </motion.button>
               );
             })}
           </div>
@@ -265,23 +286,25 @@ export function Channels() {
       </Card>
 
       {/* Add Channel Dialog */}
-      {showAddDialog && (
-        <AddChannelDialog
-          selectedType={selectedChannelType}
-          onSelectType={setSelectedChannelType}
-          onClose={() => {
-            setShowAddDialog(false);
-            setSelectedChannelType(null);
-          }}
-          onChannelAdded={() => {
-            fetchChannels();
-            fetchConfiguredTypes();
-            setShowAddDialog(false);
-            setSelectedChannelType(null);
-          }}
-        />
-      )}
-    </div>
+      <AnimatePresence>
+        {showAddDialog && (
+          <AddChannelDialog
+            selectedType={selectedChannelType}
+            onSelectType={setSelectedChannelType}
+            onClose={() => {
+              setShowAddDialog(false);
+              setSelectedChannelType(null);
+            }}
+            onChannelAdded={() => {
+              fetchChannels();
+              fetchConfiguredTypes();
+              setShowAddDialog(false);
+              setSelectedChannelType(null);
+            }}
+          />
+        )}
+      </AnimatePresence>
+    </motion.div>
   );
 }
 
@@ -294,7 +317,8 @@ interface ChannelCardProps {
 
 function ChannelCard({ channel, onDelete }: ChannelCardProps) {
   return (
-    <Card>
+    <motion.div whileHover={{ y: -2 }} transition={{ duration: 0.16 }}>
+      <Card className="h-full border-border/70 bg-background/60">
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-3">
@@ -326,7 +350,8 @@ function ChannelCard({ channel, onDelete }: ChannelCardProps) {
           </Button>
         </div>
       </CardContent>
-    </Card>
+      </Card>
+    </motion.div>
   );
 }
 
@@ -638,8 +663,20 @@ function AddChannelDialog({ selectedType, onSelectType, onClose, onChannelAdded 
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-      <Card className="w-full max-w-lg max-h-[90vh] overflow-y-auto">
+    <motion.div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+    >
+      <motion.div
+        initial={{ opacity: 0, y: 10, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: 8, scale: 0.98 }}
+        transition={{ duration: 0.18, ease: 'easeOut' }}
+        className="w-full max-w-lg"
+      >
+        <Card className="max-h-[90vh] overflow-y-auto border-border/70 bg-card/90 backdrop-blur-lg">
         <CardHeader className="flex flex-row items-start justify-between">
           <div>
             <CardTitle>
@@ -858,8 +895,9 @@ function AddChannelDialog({ selectedType, onSelectType, onClose, onChannelAdded 
             </div>
           )}
         </CardContent>
-      </Card>
-    </div >
+        </Card>
+      </motion.div>
+    </motion.div>
   );
 }
 

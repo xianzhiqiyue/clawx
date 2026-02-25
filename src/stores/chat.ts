@@ -4,6 +4,7 @@
  * Communicates with OpenClaw Gateway via gateway:rpc IPC.
  */
 import { create } from 'zustand';
+import { buildDailyMemoryPath, getAgentIdFromSessionKey, writeMemoryFile } from '@/lib/memory';
 
 // ── Types ────────────────────────────────────────────────────────
 
@@ -65,6 +66,14 @@ export interface ToolStatus {
   updatedAt: number;
 }
 
+export interface SendMessageOptions {
+  memoryWrite?: {
+    enabled: boolean;
+    path?: string;
+    mode?: 'overwrite' | 'append';
+  };
+}
+
 interface ChatState {
   // Messages
   messages: RawMessage[];
@@ -95,7 +104,11 @@ interface ChatState {
   switchSession: (key: string) => void;
   newSession: () => void;
   loadHistory: (quiet?: boolean) => Promise<void>;
-  sendMessage: (text: string, attachments?: Array<{ fileName: string; mimeType: string; fileSize: number; stagedPath: string; preview: string | null }>) => Promise<void>;
+  sendMessage: (
+    text: string,
+    attachments?: Array<{ fileName: string; mimeType: string; fileSize: number; stagedPath: string; preview: string | null }>,
+    options?: SendMessageOptions,
+  ) => Promise<void>;
   abortRun: () => Promise<void>;
   handleChatEvent: (event: Record<string, unknown>) => void;
   toggleThinking: () => void;
@@ -1060,11 +1073,34 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
   // ── Send message ──
 
-  sendMessage: async (text: string, attachments?: Array<{ fileName: string; mimeType: string; fileSize: number; stagedPath: string; preview: string | null }>) => {
+  sendMessage: async (
+    text: string,
+    attachments?: Array<{ fileName: string; mimeType: string; fileSize: number; stagedPath: string; preview: string | null }>,
+    options?: SendMessageOptions,
+  ) => {
     const trimmed = text.trim();
     if (!trimmed && (!attachments || attachments.length === 0)) return;
 
     const { currentSessionKey } = get();
+
+    if (options?.memoryWrite?.enabled && trimmed) {
+      const memoryPath = options.memoryWrite.path?.trim() || buildDailyMemoryPath();
+      const memoryMode = options.memoryWrite.mode ?? 'append';
+      const targetAgentId = getAgentIdFromSessionKey(currentSessionKey);
+      const timestamp = new Date().toLocaleString('zh-CN');
+      const entry = [
+        `## ${timestamp}`,
+        `- 会话: ${currentSessionKey}`,
+        `- 用户消息: ${trimmed}`,
+        '',
+      ].join('\n');
+      try {
+        await writeMemoryFile(targetAgentId, memoryPath, entry, memoryMode);
+      } catch (error) {
+        console.warn('[sendMessage] memory write failed:', error);
+        set({ error: `记忆写入失败: ${String(error)}` });
+      }
+    }
 
     // Add user message optimistically (with local file metadata for UI display)
     const userMsg: RawMessage = {

@@ -1,6 +1,7 @@
 {
     "gatewayNotRunning": "Gateway Not Running",
     "gatewayRequired": "The OpenClaw Gateway needs to be running to use chat. It will start automatically, or you can start it from Settings.",
+    "surfaceLabel": "Conversation",
     "welcome": {
         "title": "ClawX Chat",
         "subtitle": "Your AI assistant is ready. Start a conversation below.",
@@ -8,6 +9,18 @@
         "askQuestionsDesc": "Get answers on any topic",
         "creativeTasks": "Creative Tasks",
         "creativeTasksDesc": "Writing, brainstorming, ideas"
+    },
+    "input": {
+        "writeMemory": "Write to memory on send",
+        "modeAppend": "Append",
+        "modeOverwrite": "Overwrite",
+        "attachFiles": "Attach files",
+        "placeholderDisconnected": "Gateway not connected...",
+        "placeholderConnected": "Message (Enter to send, Shift+Enter for newline)",
+        "send": "Send",
+        "stop": "Stop",
+        "dropHint": "Drop files to upload",
+        "attachmentError": "Error"
     },
     "noLogs": "(No logs available yet)",
     "toolbar": {

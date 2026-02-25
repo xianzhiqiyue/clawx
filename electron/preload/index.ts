@@ -123,6 +123,20 @@ const electronAPI = {
         'media:saveImage',
         // Chat send with media (reads staged files in main process)
         'chat:sendWithMedia',
+        // Memory
+        'memory:listAgents',
+        'memory:listFiles',
+        'memory:readFile',
+        'memory:writeFile',
+        'memory:deleteFile',
+        'memory:archiveFile',
+        'memory:keywordSearch',
+        'memory:semanticSearch',
+        'memory:importFile',
+        'memory:exportFile',
+        'memory:readTextFile',
+        'memory:writeTextFile',
+        'memory:reindex',
         // OpenClaw extras
         'openclaw:getDir',
         'openclaw:getConfigDir',

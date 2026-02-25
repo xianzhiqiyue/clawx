@@ -3,6 +3,8 @@
  * Main overview page showing system status and quick actions
  */
 import { useEffect, useState } from 'react';
+import { motion } from 'motion/react';
+import { useAutoAnimate } from '@formkit/auto-animate/react';
 import {
   Activity,
   MessageSquare,
@@ -33,6 +35,18 @@ export function Dashboard() {
 
   const isGatewayRunning = gatewayStatus.state === 'running';
   const [uptime, setUptime] = useState(0);
+  const [statusCardsRef] = useAutoAnimate<HTMLDivElement>({
+    duration: 220,
+    easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+  });
+  const [channelsListRef] = useAutoAnimate<HTMLDivElement>({
+    duration: 220,
+    easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+  });
+  const [skillsListRef] = useAutoAnimate<HTMLDivElement>({
+    duration: 220,
+    easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+  });
 
   // Fetch data only when gateway is running
   useEffect(() => {
@@ -83,11 +97,21 @@ export function Dashboard() {
   };
 
   return (
-    <div className="space-y-6">
+    <motion.div
+      initial={{ opacity: 0, y: 14 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.24, ease: 'easeOut' }}
+      className="space-y-6"
+    >
       {/* Status Cards */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div ref={statusCardsRef} className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
         {/* Gateway Status */}
-        <Card>
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2, delay: 0.02 }}
+        >
+          <Card className="border-border/70 bg-card/80 backdrop-blur-sm">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium">{t('gateway')}</CardTitle>
             <Activity className="h-4 w-4 text-muted-foreground" />
@@ -102,10 +126,16 @@ export function Dashboard() {
               </p>
             )}
           </CardContent>
-        </Card>
+          </Card>
+        </motion.div>
 
         {/* Channels */}
-        <Card>
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2, delay: 0.06 }}
+        >
+          <Card className="border-border/70 bg-card/80 backdrop-blur-sm">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium">{t('channels')}</CardTitle>
             <Radio className="h-4 w-4 text-muted-foreground" />
@@ -116,10 +146,16 @@ export function Dashboard() {
               {t('connectedOf', { connected: connectedChannels, total: channels.length })}
             </p>
           </CardContent>
-        </Card>
+          </Card>
+        </motion.div>
 
         {/* Skills */}
-        <Card>
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2, delay: 0.1 }}
+        >
+          <Card className="border-border/70 bg-card/80 backdrop-blur-sm">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium">{t('skills')}</CardTitle>
             <Puzzle className="h-4 w-4 text-muted-foreground" />
@@ -130,10 +166,16 @@ export function Dashboard() {
               {t('enabledOf', { enabled: enabledSkills, total: skills.length })}
             </p>
           </CardContent>
-        </Card>
+          </Card>
+        </motion.div>
 
         {/* Uptime */}
-        <Card>
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2, delay: 0.14 }}
+        >
+          <Card className="border-border/70 bg-card/80 backdrop-blur-sm">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium">{t('uptime')}</CardTitle>
             <Clock className="h-4 w-4 text-muted-foreground" />
@@ -146,50 +188,61 @@ export function Dashboard() {
               {gatewayStatus.state === 'running' ? t('sinceRestart') : t('gatewayNotRunning')}
             </p>
           </CardContent>
-        </Card>
+          </Card>
+        </motion.div>
       </div>
 
       {/* Quick Actions */}
-      <Card>
+      <Card className="border-border/70 bg-card/80 backdrop-blur-sm">
         <CardHeader>
           <CardTitle>{t('quickActions.title')}</CardTitle>
           <CardDescription>{t('quickActions.description')}</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-            <Button variant="outline" className="h-auto flex-col gap-2 py-4" asChild>
-              <Link to="/channels">
-                <Plus className="h-5 w-5" />
-                <span>{t('quickActions.addChannel')}</span>
-              </Link>
-            </Button>
-            <Button variant="outline" className="h-auto flex-col gap-2 py-4" asChild>
-              <Link to="/skills">
-                <Puzzle className="h-5 w-5" />
-                <span>{t('quickActions.browseSkills')}</span>
-              </Link>
-            </Button>
-            <Button variant="outline" className="h-auto flex-col gap-2 py-4" asChild>
-              <Link to="/">
-                <MessageSquare className="h-5 w-5" />
-                <span>{t('quickActions.openChat')}</span>
-              </Link>
-            </Button>
-            <Button variant="outline" className="h-auto flex-col gap-2 py-4" asChild>
-              <Link to="/settings">
-                <Settings className="h-5 w-5" />
-                <span>{t('quickActions.settings')}</span>
-              </Link>
-            </Button>
-            {devModeUnlocked && (
-              <Button
-                variant="outline"
-                className="h-auto flex-col gap-2 py-4"
-                onClick={openDevConsole}
-              >
-                <Terminal className="h-5 w-5" />
-                <span>{t('quickActions.devConsole')}</span>
+            <motion.div whileHover={{ y: -2 }} transition={{ duration: 0.16 }}>
+              <Button variant="outline" className="h-auto w-full flex-col gap-2 border-border/70 bg-background/60 py-4 hover:bg-accent/50" asChild>
+                <Link to="/channels">
+                  <Plus className="h-5 w-5" />
+                  <span>{t('quickActions.addChannel')}</span>
+                </Link>
               </Button>
+            </motion.div>
+            <motion.div whileHover={{ y: -2 }} transition={{ duration: 0.16 }}>
+              <Button variant="outline" className="h-auto w-full flex-col gap-2 border-border/70 bg-background/60 py-4 hover:bg-accent/50" asChild>
+                <Link to="/skills">
+                  <Puzzle className="h-5 w-5" />
+                  <span>{t('quickActions.browseSkills')}</span>
+                </Link>
+              </Button>
+            </motion.div>
+            <motion.div whileHover={{ y: -2 }} transition={{ duration: 0.16 }}>
+              <Button variant="outline" className="h-auto w-full flex-col gap-2 border-border/70 bg-background/60 py-4 hover:bg-accent/50" asChild>
+                <Link to="/">
+                  <MessageSquare className="h-5 w-5" />
+                  <span>{t('quickActions.openChat')}</span>
+                </Link>
+              </Button>
+            </motion.div>
+            <motion.div whileHover={{ y: -2 }} transition={{ duration: 0.16 }}>
+              <Button variant="outline" className="h-auto w-full flex-col gap-2 border-border/70 bg-background/60 py-4 hover:bg-accent/50" asChild>
+                <Link to="/settings">
+                  <Settings className="h-5 w-5" />
+                  <span>{t('quickActions.settings')}</span>
+                </Link>
+              </Button>
+            </motion.div>
+            {devModeUnlocked && (
+              <motion.div whileHover={{ y: -2 }} transition={{ duration: 0.16 }}>
+                <Button
+                  variant="outline"
+                  className="h-auto w-full flex-col gap-2 border-border/70 bg-background/60 py-4 hover:bg-accent/50"
+                  onClick={openDevConsole}
+                >
+                  <Terminal className="h-5 w-5" />
+                  <span>{t('quickActions.devConsole')}</span>
+                </Button>
+              </motion.div>
             )}
           </div>
         </CardContent>
@@ -198,7 +251,7 @@ export function Dashboard() {
       {/* Recent Activity */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {/* Connected Channels */}
-        <Card>
+        <Card className="border-border/70 bg-card/80 backdrop-blur-sm">
           <CardHeader>
             <CardTitle className="text-lg">{t('connectedChannels')}</CardTitle>
           </CardHeader>
@@ -212,11 +265,11 @@ export function Dashboard() {
                 </Button>
               </div>
             ) : (
-              <div className="space-y-3">
+              <div ref={channelsListRef} className="space-y-3">
                 {channels.slice(0, 5).map((channel) => (
                   <div
                     key={channel.id}
-                    className="flex items-center justify-between rounded-lg border p-3"
+                    className="flex items-center justify-between rounded-lg border border-border/70 bg-background/60 p-3"
                   >
                     <div className="flex items-center gap-3">
                       <span className="text-lg">
@@ -240,7 +293,7 @@ export function Dashboard() {
         </Card>
 
         {/* Enabled Skills */}
-        <Card>
+        <Card className="border-border/70 bg-card/80 backdrop-blur-sm">
           <CardHeader>
             <CardTitle className="text-lg">{t('activeSkills')}</CardTitle>
           </CardHeader>
@@ -254,7 +307,7 @@ export function Dashboard() {
                 </Button>
               </div>
             ) : (
-              <div className="flex flex-wrap gap-2">
+              <div ref={skillsListRef} className="flex flex-wrap gap-2">
                 {skills
                   .filter((s) => s.enabled)
                   .slice(0, 12)
@@ -274,7 +327,7 @@ export function Dashboard() {
           </CardContent>
         </Card>
       </div>
-    </div>
+    </motion.div>
   );
 }
 

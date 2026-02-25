@@ -47,6 +47,21 @@ import { checkUvInstalled, installUv, setupManagedPython } from '../utils/uv-set
 import { updateSkillConfig, getSkillConfig, getAllSkillConfigs } from '../utils/skill-config';
 import { whatsAppLoginManager } from '../utils/whatsapp-login';
 import { getProviderConfig } from '../utils/provider-registry';
+import {
+  listMemoryAgents,
+  listMemoryFiles,
+  readMemoryFile,
+  writeMemoryFile,
+  deleteMemoryFile,
+  archiveMemoryFile,
+  keywordSearchMemory,
+  semanticSearchMemory,
+  importMemoryFile,
+  exportMemoryFile,
+  readTextFile,
+  writeTextFile,
+  reindexMemory,
+} from '../utils/memory-manager';
 
 /**
  * Register all IPC handlers
@@ -64,6 +79,9 @@ export function registerIpcHandlers(
 
   // OpenClaw handlers
   registerOpenClawHandlers();
+
+  // Memory handlers
+  registerMemoryHandlers();
 
   // Provider handlers
   registerProviderHandlers(gatewayManager);
@@ -365,6 +383,80 @@ function registerLogHandlers(): void {
   // List all log files
   ipcMain.handle('log:listFiles', async () => {
     return logger.listLogFiles();
+  });
+}
+
+/**
+ * Memory IPC handlers
+ * Manage long-term memory files and searches.
+ */
+function registerMemoryHandlers(): void {
+  ipcMain.handle('memory:listAgents', async () => {
+    return listMemoryAgents();
+  });
+
+  ipcMain.handle('memory:listFiles', async (_, params: { agentId: string; includeArchived?: boolean }) => {
+    return listMemoryFiles(params.agentId, params.includeArchived !== false);
+  });
+
+  ipcMain.handle('memory:readFile', async (_, params: { agentId: string; path: string }) => {
+    return readMemoryFile(params.agentId, params.path);
+  });
+
+  ipcMain.handle(
+    'memory:writeFile',
+    async (_, params: { agentId: string; path: string; content: string; mode?: 'overwrite' | 'append' }) => {
+      return writeMemoryFile(params.agentId, params.path, params.content, params.mode ?? 'overwrite');
+    },
+  );
+
+  ipcMain.handle('memory:deleteFile', async (_, params: { agentId: string; path: string }) => {
+    await deleteMemoryFile(params.agentId, params.path);
+    return { ok: true };
+  });
+
+  ipcMain.handle('memory:archiveFile', async (_, params: { agentId: string; path: string }) => {
+    return archiveMemoryFile(params.agentId, params.path);
+  });
+
+  ipcMain.handle(
+    'memory:keywordSearch',
+    async (_, params: { query: string; agentId?: string; limit?: number; includeArchived?: boolean }) => {
+      return keywordSearchMemory(params);
+    },
+  );
+
+  ipcMain.handle(
+    'memory:semanticSearch',
+    async (_, params: { query: string; agentId?: string; maxResults?: number; minScore?: number; includeArchived?: boolean }) => {
+      return semanticSearchMemory(params);
+    },
+  );
+
+  ipcMain.handle(
+    'memory:importFile',
+    async (_, params: { agentId: string; sourcePath: string; targetPath?: string }) => {
+      return importMemoryFile(params);
+    },
+  );
+
+  ipcMain.handle(
+    'memory:exportFile',
+    async (_, params: { agentId: string; sourcePath: string; destinationPath: string }) => {
+      return exportMemoryFile(params);
+    },
+  );
+
+  ipcMain.handle('memory:readTextFile', async (_, filePath: string) => {
+    return readTextFile(filePath);
+  });
+
+  ipcMain.handle('memory:writeTextFile', async (_, params: { filePath: string; content: string }) => {
+    return writeTextFile(params.filePath, params.content);
+  });
+
+  ipcMain.handle('memory:reindex', async (_, params?: { agentId?: string }) => {
+    return reindexMemory(params?.agentId);
   });
 }
 

@@ -4,12 +4,15 @@
  * No longer fixed - sits inside the flex layout below the title bar.
  */
 import { NavLink } from 'react-router-dom';
+import { motion } from 'motion/react';
+import { useAutoAnimate } from '@formkit/auto-animate/react';
 import {
   Home,
   MessageSquare,
   Radio,
   Puzzle,
   Clock,
+  BrainCircuit,
   Settings,
   ChevronLeft,
   ChevronRight,
@@ -36,12 +39,12 @@ function NavItem({ to, icon, label, badge, collapsed }: NavItemProps) {
       to={to}
       className={({ isActive }) =>
         cn(
-          'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-          'hover:bg-accent hover:text-accent-foreground',
+          'flex items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all duration-200',
+          'border-transparent hover:-translate-y-0.5 hover:border-border/70 hover:bg-accent/40 hover:text-accent-foreground',
           isActive
-            ? 'bg-accent text-accent-foreground'
+            ? 'border-primary/30 bg-primary/10 text-foreground shadow-[0_0_0_1px_hsl(var(--primary)/0.12)]'
             : 'text-muted-foreground',
-          collapsed && 'justify-center px-2'
+          collapsed && 'justify-center px-2.5'
         )
       }
     >
@@ -64,6 +67,14 @@ export function Sidebar() {
   const sidebarCollapsed = useSettingsStore((state) => state.sidebarCollapsed);
   const setSidebarCollapsed = useSettingsStore((state) => state.setSidebarCollapsed);
   const devModeUnlocked = useSettingsStore((state) => state.devModeUnlocked);
+  const [navRef] = useAutoAnimate<HTMLElement>({
+    duration: 220,
+    easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+  });
+  const [footerRef] = useAutoAnimate<HTMLDivElement>({
+    duration: 220,
+    easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+  });
 
   const openDevConsole = async () => {
     try {
@@ -89,19 +100,32 @@ export function Sidebar() {
     { to: '/cron', icon: <Clock className="h-5 w-5" />, label: t('sidebar.cronTasks') },
     { to: '/skills', icon: <Puzzle className="h-5 w-5" />, label: t('sidebar.skills') },
     { to: '/channels', icon: <Radio className="h-5 w-5" />, label: t('sidebar.channels') },
+    { to: '/memory', icon: <BrainCircuit className="h-5 w-5" />, label: t('sidebar.memory') },
     { to: '/dashboard', icon: <Home className="h-5 w-5" />, label: t('sidebar.dashboard') },
     { to: '/settings', icon: <Settings className="h-5 w-5" />, label: t('sidebar.settings') },
   ];
 
   return (
-    <aside
+    <motion.aside
+      layout
+      initial={{ x: -12, opacity: 0 }}
+      animate={{ x: 0, opacity: 1 }}
+      transition={{ duration: 0.24, ease: 'easeOut' }}
       className={cn(
-        'flex shrink-0 flex-col border-r bg-background transition-all duration-300',
+        'relative flex shrink-0 flex-col border-r border-border/70 bg-background/80 backdrop-blur-xl transition-[width] duration-300',
         sidebarCollapsed ? 'w-16' : 'w-64'
       )}
     >
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 opacity-80"
+        style={{
+          backgroundImage: 'linear-gradient(180deg, hsl(var(--background) / 0.95) 0%, hsl(var(--background) / 0.75) 100%)',
+        }}
+      />
+
       {/* Navigation */}
-      <nav className="flex-1 space-y-1 overflow-auto p-2">
+      <nav ref={navRef} className="relative flex-1 space-y-1.5 overflow-auto p-2">
         {navItems.map((item) => (
           <NavItem
             key={item.to}
@@ -112,7 +136,7 @@ export function Sidebar() {
       </nav>
 
       {/* Footer */}
-      <div className="p-2 space-y-2">
+      <div ref={footerRef} className="relative space-y-2 border-t border-border/70 p-2">
         {devModeUnlocked && !sidebarCollapsed && (
           <Button
             variant="ghost"
@@ -129,7 +153,7 @@ export function Sidebar() {
         <Button
           variant="ghost"
           size="icon"
-          className="w-full"
+          className="w-full border border-transparent hover:border-border/70 hover:bg-accent/40"
           onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
         >
           {sidebarCollapsed ? (
@@ -139,6 +163,6 @@ export function Sidebar() {
           )}
         </Button>
       </div>
-    </aside>
+    </motion.aside>
   );
 }

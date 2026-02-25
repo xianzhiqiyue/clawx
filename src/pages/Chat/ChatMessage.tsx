@@ -66,17 +66,17 @@ export const ChatMessage = memo(function ChatMessage({
   return (
     <div
       className={cn(
-        'flex gap-3 group',
+        'group flex gap-3',
         isUser ? 'flex-row-reverse' : 'flex-row',
       )}
     >
       {/* Avatar */}
       <div
         className={cn(
-          'flex h-8 w-8 shrink-0 items-center justify-center rounded-full mt-1',
+          'mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border shadow-sm',
           isUser
-            ? 'bg-primary text-primary-foreground'
-            : 'bg-gradient-to-br from-indigo-500 to-purple-600 text-white',
+            ? 'border-primary/35 bg-primary text-primary-foreground'
+            : 'border-cyan-500/40 bg-gradient-to-br from-cyan-500 to-teal-600 text-white shadow-cyan-500/30',
         )}
       >
         {isUser ? <User className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
@@ -85,7 +85,7 @@ export const ChatMessage = memo(function ChatMessage({
       {/* Content */}
       <div
         className={cn(
-          'flex flex-col w-full max-w-[80%] space-y-2',
+          'flex w-full max-w-[84%] flex-col space-y-2 md:max-w-[78%]',
           isUser ? 'items-end' : 'items-start',
         )}
       >
@@ -266,7 +266,7 @@ function ToolStatusBar({
   }>;
 }) {
   return (
-    <div className="w-full rounded-lg border border-border/50 bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
+    <div className="w-full rounded-xl border border-border/60 bg-card/75 px-3 py-2 text-xs text-muted-foreground backdrop-blur-sm">
       <div className="space-y-1">
         {tools.map((tool) => {
           const duration = formatDuration(tool.durationMs);
@@ -274,8 +274,10 @@ function ToolStatusBar({
           return (
             <div key={tool.toolCallId || tool.id || tool.name} className="flex flex-wrap items-center gap-2">
               <span className={cn(
-                'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px]',
-                tool.status === 'error' ? 'bg-destructive/10 text-destructive' : 'bg-foreground/5 text-muted-foreground',
+                'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px]',
+                tool.status === 'running' && 'border-primary/30 bg-primary/10 text-primary',
+                tool.status === 'error' && 'border-destructive/30 bg-destructive/10 text-destructive',
+                tool.status === 'completed' && 'border-border/70 bg-background/70 text-muted-foreground',
               )}>
                 <span className="font-mono">{tool.name}</span>
                 <span className="opacity-70">{statusLabel}</span>
@@ -304,14 +306,14 @@ function AssistantHoverBar({ text, timestamp }: { text: string; timestamp?: numb
   }, [text]);
 
   return (
-    <div className="flex items-center justify-between w-full opacity-0 group-hover:opacity-100 transition-opacity duration-200 select-none px-1">
+    <div className="flex w-full select-none items-center justify-between px-1 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
       <span className="text-xs text-muted-foreground">
         {timestamp ? formatTimestamp(timestamp) : ''}
       </span>
       <Button
         variant="ghost"
         size="icon"
-        className="h-6 w-6"
+        className="h-6 w-6 rounded-full border border-transparent hover:border-border/60 hover:bg-accent/35"
         onClick={copyContent}
       >
         {copied ? <Check className="h-3 w-3 text-green-500" /> : <Copy className="h-3 w-3" />}
@@ -334,11 +336,11 @@ function MessageBubble({
   return (
     <div
       className={cn(
-        'relative rounded-2xl px-4 py-3',
+        'relative rounded-2xl border px-4 py-3 shadow-[0_10px_26px_hsl(var(--foreground)/0.07)]',
         !isUser && 'w-full',
         isUser
-          ? 'bg-primary text-primary-foreground'
-          : 'bg-muted',
+          ? 'border-primary/35 bg-gradient-to-br from-primary to-primary/85 text-primary-foreground'
+          : 'border-border/65 bg-card/84 backdrop-blur-sm',
       )}
     >
       {isUser ? (
@@ -353,13 +355,13 @@ function MessageBubble({
                 const isInline = !match && !className;
                 if (isInline) {
                   return (
-                    <code className="bg-background/50 px-1.5 py-0.5 rounded text-sm font-mono" {...props}>
+                    <code className="rounded bg-background/70 px-1.5 py-0.5 text-sm font-mono" {...props}>
                       {children}
                     </code>
                   );
                 }
                 return (
-                  <pre className="bg-background/50 rounded-lg p-4 overflow-x-auto">
+                  <pre className="overflow-x-auto rounded-lg border border-border/65 bg-background/72 p-4">
                     <code className={cn('text-sm font-mono', className)} {...props}>
                       {children}
                     </code>
@@ -393,16 +395,16 @@ function ThinkingBlock({ content }: { content: string }) {
   const [expanded, setExpanded] = useState(false);
 
   return (
-    <div className="w-full rounded-lg border border-border/50 bg-muted/30 text-sm">
+    <div className="w-full rounded-xl border border-border/60 bg-card/72 text-sm backdrop-blur-sm">
       <button
-        className="flex items-center gap-2 w-full px-3 py-2 text-muted-foreground hover:text-foreground transition-colors"
+        className="flex w-full items-center gap-2 px-3 py-2 text-muted-foreground transition-colors hover:text-foreground"
         onClick={() => setExpanded(!expanded)}
       >
         {expanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-        <span className="font-medium">Thinking</span>
+        <span className="text-xs font-semibold uppercase tracking-[0.12em]">Thinking</span>
       </button>
       {expanded && (
-        <div className="px-3 pb-3 text-muted-foreground">
+        <div className="border-t border-border/65 px-3 pb-3 pt-2 text-muted-foreground">
           <div className="prose prose-sm dark:prose-invert max-w-none opacity-75">
             <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
           </div>
@@ -432,7 +434,7 @@ function FileIcon({ mimeType, className }: { mimeType: string; className?: strin
 
 function FileCard({ file }: { file: AttachedFileMeta }) {
   return (
-    <div className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 bg-muted/30 max-w-[220px]">
+    <div className="flex max-w-[250px] items-center gap-2 rounded-xl border border-border/65 bg-card/75 px-3 py-2 backdrop-blur-sm">
       <FileIcon mimeType={file.mimeType} className="h-5 w-5 shrink-0 text-muted-foreground" />
       <div className="min-w-0 overflow-hidden">
         <p className="text-xs font-medium truncate">{file.fileName}</p>
@@ -464,12 +466,12 @@ function ImageThumbnail({
   void filePath; void base64; void mimeType;
   return (
     <div
-      className="relative w-36 h-36 rounded-xl border overflow-hidden bg-muted group/img cursor-zoom-in"
+      className="group/img relative h-36 w-36 cursor-zoom-in overflow-hidden rounded-xl border border-border/65 bg-muted shadow-[0_8px_22px_hsl(var(--foreground)/0.09)]"
       onClick={onPreview}
     >
       <img src={src} alt={fileName} className="w-full h-full object-cover" />
-      <div className="absolute inset-0 bg-black/0 group-hover/img:bg-black/25 transition-colors flex items-center justify-center">
-        <ZoomIn className="h-6 w-6 text-white opacity-0 group-hover/img:opacity-100 transition-opacity drop-shadow" />
+      <div className="absolute inset-0 flex items-center justify-center bg-black/0 transition-colors group-hover/img:bg-black/25">
+        <ZoomIn className="h-6 w-6 text-white opacity-0 transition-opacity drop-shadow group-hover/img:opacity-100" />
       </div>
     </div>
   );
@@ -495,12 +497,12 @@ function ImagePreviewCard({
   void filePath; void base64; void mimeType;
   return (
     <div
-      className="relative max-w-xs rounded-lg border overflow-hidden group/img cursor-zoom-in"
+      className="group/img relative max-w-xs cursor-zoom-in overflow-hidden rounded-xl border border-border/65 bg-card shadow-[0_8px_22px_hsl(var(--foreground)/0.09)]"
       onClick={onPreview}
     >
       <img src={src} alt={fileName} className="block w-full" />
-      <div className="absolute inset-0 bg-black/0 group-hover/img:bg-black/20 transition-colors flex items-center justify-center">
-        <ZoomIn className="h-6 w-6 text-white opacity-0 group-hover/img:opacity-100 transition-opacity drop-shadow" />
+      <div className="absolute inset-0 flex items-center justify-center bg-black/0 transition-colors group-hover/img:bg-black/20">
+        <ZoomIn className="h-6 w-6 text-white opacity-0 transition-opacity drop-shadow group-hover/img:opacity-100" />
       </div>
     </div>
   );
@@ -590,17 +592,17 @@ function ToolCard({ name, input }: { name: string; input: unknown }) {
   const [expanded, setExpanded] = useState(false);
 
   return (
-    <div className="rounded-lg border border-border/50 bg-muted/20 text-sm">
+    <div className="rounded-xl border border-border/60 bg-card/72 text-sm backdrop-blur-sm">
       <button
-        className="flex items-center gap-2 w-full px-3 py-1.5 text-muted-foreground hover:text-foreground transition-colors"
+        className="flex w-full items-center gap-2 px-3 py-2 text-muted-foreground transition-colors hover:text-foreground"
         onClick={() => setExpanded(!expanded)}
       >
-        <Wrench className="h-3.5 w-3.5" />
-        <span className="font-mono text-xs">{name}</span>
+        <Wrench className="h-3.5 w-3.5 shrink-0" />
+        <span className="truncate font-mono text-xs">{name}</span>
         {expanded ? <ChevronDown className="h-3 w-3 ml-auto" /> : <ChevronRight className="h-3 w-3 ml-auto" />}
       </button>
       {expanded && input != null && (
-        <pre className="px-3 pb-2 text-xs text-muted-foreground overflow-x-auto">
+        <pre className="overflow-x-auto border-t border-border/65 px-3 pb-2 pt-2 text-xs text-muted-foreground">
           {typeof input === 'string' ? input : JSON.stringify(input, null, 2) as string}
         </pre>
       )}
